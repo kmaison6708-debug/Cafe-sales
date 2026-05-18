@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>DD KOREA - Sales POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7F5F0;--surface:#FFF;--surface2:#F0EDE6;--border:#E2DDD6;--border2:#CBC5BC;
+  --text:#1A1714;--text2:#6B6560;--text3:#9C9690;
+  --accent:#2D5A27;--accent-light:#EBF2EA;--accent-text:#1E3E1A;
+  --danger:#8B2020;--danger-light:#F5EAEA;
+  --warn-bg:#FDF3E3;--warn-border:#E8C97A;--warn-text:#7A5200;
+  --sheet:#0F5132;--sheet-light:#E8F5EE;--sheet-text:#0F5132;
+  --mono:'DM Mono',monospace;--sans:'Noto Sans KR',sans-serif;
+  --r:10px;--rl:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);font-family:var(--sans);color:var(--text);}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+
+.nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 12px;display:flex;align-items:stretch;position:sticky;top:0;z-index:50;}
+.nav-tab{flex:1;padding:13px 0;font-size:12px;font-weight:500;color:var(--text3);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s,border-color .2s;text-align:center;line-height:1.2;}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+.page{flex:1;padding:16px;display:none;flex-direction:column;gap:12px;padding-bottom:100px;}
+.page.active{display:flex;}
+
+.hcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.hcard-title{font-size:16px;font-weight:600;}
+.hcard-sub{font-size:12px;color:var(--text3);margin-top:2px;font-family:var(--mono);}
+.badge{font-size:11px;font-weight:500;padding:4px 10px;border-radius:20px;white-space:nowrap;flex-shrink:0;}
+.badge-green{background:var(--accent-light);color:var(--accent-text);}
+.badge-gray{background:var(--surface2);color:var(--text2);}
+.badge-sheet{background:var(--sheet-light);color:var(--sheet-text);}
+
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;}
+.stat-label{font-size:11px;color:var(--text3);letter-spacing:.03em;text-transform:uppercase;margin-bottom:6px;line-height:1.2;}
+.stat-value{font-size:20px;font-weight:600;font-family:var(--mono);}
+.stat-value.green{color:var(--accent);}
+
+.today-log{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;}
+.tl-header{padding:10px 14px;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.log-row{display:flex;align-items:center;padding:9px 14px;border-bottom:1px solid var(--border);gap:8px;}
+.log-row:last-child{border-bottom:none;}
+.log-time{font-family:var(--mono);font-size:12px;color:var(--text3);flex-shrink:0;width:46px;}
+.log-items{flex:1;font-size:13px;color:var(--text2);line-height:1.4;}
+.log-amt{font-family:var(--mono);font-size:13px;font-weight:500;flex-shrink:0;}
+.icon-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--text3);flex-shrink:0;}
+.icon-btn:active{background:var(--danger-light);color:var(--danger);border-color:var(--danger);}
+
+.menu-list{display:flex;flex-direction:column;gap:6px;}
+.menu-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px;transition:border-color .15s,background .15s;}
+.menu-item.has-qty{border-color:var(--accent);background:var(--accent-light);}
+.menu-icon{width:38px;height:38px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.menu-item.has-qty .menu-icon{background:rgba(45,90,39,.12);}
+.menu-info{flex:1;min-width:0;}
+.menu-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.menu-price{font-size:12px;color:var(--text3);margin-top:1px;font-family:var(--mono);}
+.menu-item.has-qty .menu-price{color:var(--accent-text);}
+.qty-ctrl{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.qty-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;user-select:none;transition:background .1s,transform .1s;}
+.qty-btn:active{background:var(--surface2);transform:scale(.94);}
+.menu-item.has-qty .qty-btn{border-color:var(--accent);color:var(--accent-text);background:rgba(255,255,255,.7);}
+.qty-num{font-size:16px;font-weight:600;min-width:24px;text-align:center;font-family:var(--mono);}
+
+.bottom-bar{padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--border);display:flex;gap:8px;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:40;}
+.btn{flex:1;padding:14px;border-radius:var(--r);font-size:14px;font-weight:500;cursor:pointer;border:none;transition:opacity .15s,transform .1s;font-family:var(--sans);}
+.btn:active{transform:scale(.97);}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none !important;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-ghost{background:var(--surface2);color:var(--text2);flex:0 0 auto;padding:14px 16px;}
+.btn-outline{background:none;border:1px solid var(--border2);color:var(--text2);}
+.btn-sheet{background:var(--sheet);color:#fff;}
+
+.slabel{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:0 2px;line-height:1.3;}
+
+/* ADMIN */
+.admin-sub-nav{display:flex;gap:4px;background:var(--surface2);border-radius:var(--r);padding:4px;}
+.admin-sub-tab{flex:1;padding:8px 4px;border:none;background:none;border-radius:6px;font-size:11px;font-weight:500;color:var(--text3);cursor:pointer;transition:background .15s,color .15s;text-align:center;line-height:1.2;}
+.admin-sub-tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08);}
+.admin-sub-page{display:none;flex-direction:column;gap:12px;}
+.admin-sub-page.active{display:flex;}
+
+.admin-sheet-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;}
+.admin-row{display:flex;align-items:center;padding:0 14px;border-bottom:1px solid var(--border);gap:8px;min-height:52px;}
+.admin-row:last-child{border-bottom:none;}
+.admin-row-icon{font-size:18px;width:26px;text-align:center;flex-shrink:0;cursor:pointer;}
+.a-sep{width:1px;height:20px;background:var(--border);flex-shrink:0;}
+.admin-input{flex:1;border:none;background:none;font-size:14px;font-family:var(--sans);color:var(--text);outline:none;padding:14px 0;}
+.admin-input::placeholder{color:var(--text3);}
+.price-input{width:80px;text-align:right;font-family:var(--mono);flex:0 0 80px;}
+.admin-del{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:none;color:var(--text3);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.admin-del:active{background:var(--danger-light);color:var(--danger);border-color:var(--danger);}
+.add-btn{width:100%;padding:13px;border:1.5px dashed var(--border2);border-radius:var(--r);background:none;color:var(--text3);font-size:13px;font-family:var(--sans);cursor:pointer;}
+.add-btn:active{color:var(--accent);border-color:var(--accent);}
+
+/* BULK EDIT */
+.bulk-entry{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:6px;overflow:hidden;}
+.bulk-entry-header{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);gap:8px;}
+.bulk-entry-time{font-family:var(--mono);font-size:12px;color:var(--text3);width:46px;flex-shrink:0;}
+.bulk-entry-items{flex:1;font-size:13px;color:var(--text2);}
+.bulk-entry-amt{font-family:var(--mono);font-size:13px;font-weight:500;flex-shrink:0;}
+
+/* SHEET SYNC */
+.sheet-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;}
+.sheet-row{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);gap:12px;}
+.sheet-row:last-child{border-bottom:none;}
+.sheet-row-left{flex:1;}
+.sheet-row-label{font-size:14px;font-weight:500;}
+.sheet-row-sub{font-size:12px;color:var(--text3);margin-top:3px;font-family:var(--mono);}
+.sheet-row-action{flex-shrink:0;}
+
+.sync-preview{background:var(--sheet-light);border:1px solid #A8D5B8;border-radius:var(--r);padding:14px;font-size:13px;color:var(--sheet-text);line-height:1.8;}
+.sync-preview b{font-weight:600;}
+
+.date-range-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;}
+.date-range-row{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border);gap:10px;}
+.date-range-row:last-child{border-bottom:none;}
+.date-range-label{font-size:13px;color:var(--text2);width:50px;flex-shrink:0;}
+.date-range-input{flex:1;border:none;background:none;font-size:14px;font-family:var(--mono);color:var(--text);outline:none;padding:2px 0;}
+.date-range-input:focus{color:var(--accent);}
+
+/* REPORTS */
+.report-filters{display:flex;gap:8px;}
+.filter-select{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);font-size:13px;font-family:var(--sans);color:var(--text);outline:none;appearance:none;cursor:pointer;}
+.filter-input{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);font-size:13px;font-family:var(--mono);color:var(--text);outline:none;}
+.filter-input:focus,.filter-select:focus{border-color:var(--accent);}
+.report-table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;}
+.report-table{width:100%;border-collapse:collapse;font-size:13px;}
+.report-table th{padding:9px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.04em;text-transform:uppercase;background:var(--surface2);border-bottom:1px solid var(--border);}
+.report-table td{padding:10px 12px;border-bottom:1px solid var(--border);}
+.report-table tr:last-child td{border-bottom:none;}
+.report-table tr.sub td{background:var(--accent-light);font-weight:600;color:var(--accent-text);}
+.tr{text-align:right;}
+.mono{font-family:var(--mono);}
+.chart-bar-wrap{display:flex;flex-direction:column;gap:8px;}
+.chart-row{display:flex;align-items:center;gap:8px;font-size:13px;}
+.chart-label{width:100px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2);}
+.chart-bar-bg{flex:1;height:22px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.chart-bar-fill{height:100%;background:var(--accent);border-radius:4px;transition:width .4s ease;}
+.chart-val{width:52px;flex-shrink:0;text-align:right;font-family:var(--mono);font-size:12px;color:var(--text3);}
+
+/* SETTINGS */
+.setting-group{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;}
+.setting-row{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);gap:12px;}
+.setting-row:last-child{border-bottom:none;}
+.setting-label{flex:1;font-size:14px;font-weight:500;}
+.setting-sub{font-size:12px;color:var(--text3);margin-top:2px;}
+.setting-input{flex:0 0 110px;border:none;border-bottom:1px solid var(--border2);background:none;font-size:14px;font-family:var(--mono);color:var(--text);outline:none;padding:4px 0;letter-spacing:2px;text-align:right;}
+.setting-input:focus{border-bottom-color:var(--accent);}
+
+/* URL */
+.url-field{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);display:flex;align-items:center;overflow:hidden;}
+.url-field input{flex:1;border:none;background:none;padding:12px 14px;font-size:12px;font-family:var(--mono);color:var(--text2);outline:none;}
+.url-label{padding:0 12px;font-size:11px;color:var(--text3);flex-shrink:0;border-right:1px solid var(--border);height:100%;display:flex;align-items:center;}
+
+.guide{background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:var(--r);padding:14px;font-size:13px;color:var(--warn-text);line-height:1.8;}
+.guide b{font-weight:600;}
+.guide code{font-family:var(--mono);font-size:12px;background:rgba(0,0,0,.07);padding:1px 5px;border-radius:4px;}
+.syslog{font-family:var(--mono);font-size:12px;color:var(--text2);background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px;min-height:40px;line-height:1.8;white-space:pre-wrap;word-break:break-all;}
+.syslog-ok{color:var(--accent);}
+.syslog-err{color:var(--danger);}
+
+/* MODAL */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:flex-end;justify-content:center;}
+.modal-backdrop.hidden{display:none;}
+.modal{background:var(--surface);border-radius:var(--rl) var(--rl) 0 0;width:100%;max-width:480px;padding:20px 16px;padding-bottom:max(20px,env(safe-area-inset-bottom));max-height:85vh;overflow-y:auto;}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:4px;}
+.modal-sub{font-size:12px;color:var(--text3);margin-bottom:16px;}
+.modal-menu-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.modal-menu-row:last-child{border-bottom:none;}
+.modal-menu-name{flex:1;font-size:14px;}
+.modal-qty-ctrl{display:flex;align-items:center;gap:8px;}
+.modal-qty-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--border2);background:none;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);}
+.modal-qty-btn:active{background:var(--surface2);}
+.modal-qty-num{font-size:15px;font-weight:600;min-width:22px;text-align:center;font-family:var(--mono);}
+.modal-actions{display:flex;gap:8px;margin-top:16px;}
+
+/* LOCK */
+.lock-screen{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;}
+.lock-screen.hidden{display:none;}
+.lock-icon{font-size:40px;}
+.lock-title{font-size:18px;font-weight:600;}
+.lock-sub{font-size:13px;color:var(--text3);text-align:center;}
+.lock-input{width:100%;max-width:280px;padding:14px;border:1px solid var(--border2);border-radius:var(--r);font-size:22px;text-align:center;font-family:var(--mono);letter-spacing:8px;outline:none;background:var(--surface);}
+.lock-input:focus{border-color:var(--accent);}
+.lock-btn{width:100%;max-width:280px;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:var(--r);font-size:15px;font-weight:500;cursor:pointer;font-family:var(--sans);}
+.lock-err{font-size:13px;color:var(--danger);min-height:20px;}
+
+.divider{height:1px;background:var(--border);}
+.empty{text-align:center;padding:28px 16px;color:var(--text3);font-size:14px;}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 20px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s,transform .2s;z-index:500;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* progress bar */
+.progress-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;display:none;}
+.progress-wrap.show{display:block;}
+.progress-label{font-size:13px;color:var(--text2);margin-bottom:8px;}
+.progress-bar-bg{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.progress-bar-fill{height:100%;background:var(--sheet);border-radius:4px;transition:width .3s ease;width:0%;}
+.progress-detail{font-size:12px;color:var(--text3);margin-top:6px;font-family:var(--mono);}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="lock-screen" id="lock-screen">
+  <div class="lock-icon">🔐</div>
+  <div class="lock-title">Admin Auth / ยืนยันตัวตนผู้ดูแล</div>
+  <div class="lock-sub">Enter admin password<br>กรุณาใส่รหัสผ่านผู้ดูแลระบบ</div>
+  <input class="lock-input" type="password" id="lock-input" maxlength="10" placeholder="••••"
+    onkeydown="if(event.key==='Enter')checkPw()">
+  <div class="lock-err" id="lock-err"></div>
+  <button class="lock-btn" onclick="checkPw()">OK / ตกลง</button>
+  <div style="font-size:12px;color:var(--text3);margin-top:4px;">Default PIN: <span style="font-family:var(--mono);">1234</span></div>
+</div>
+
+<div class="modal-backdrop hidden" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">Edit Sales History / แก้ไขประวัติการขาย</div>
+    <div class="modal-sub" id="edit-modal-sub"></div>
+    <div id="modal-menu-list"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel / ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Save / บันทึกการแก้ไข</button>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nav-tab active" onclick="switchTab('sales')">Sales Input<br>บันทึกการขาย</button>
+  <button class="nav-tab" onclick="switchTab('reports')">Sales Data<br>ข้อมูลการขาย</button>
+  <button class="nav-tab" onclick="requireAdmin()">Admin<br>ผู้ดูแลระบบ</button>
+</nav>
+
+<div class="page active" id="page-sales">
+  <div class="hcard">
+    <div>
+      <div class="hcard-title">Today's Sales / ยอดขายวันนี้</div>
+      <div class="hcard-sub" id="today-label">—</div>
+    </div>
+    <span class="badge badge-green" id="sheet-status">Disconnected</span>
+  </div>
+  <div class="summary">
+    <div class="stat"><div class="stat-label">Total Qty<br>จำนวนรวม (ชิ้น)</div><div class="stat-value" id="total-qty">0</div></div>
+    <div class="stat"><div class="stat-label">Total Amount<br>ยอดรวมทั้งหมด</div><div class="stat-value green" id="total-amt">฿0</div></div>
+  </div>
+  <div class="today-log" id="today-log-wrap" style="display:none;">
+    <div class="tl-header">
+      <span>Saved History / ประวัติการบันทึกวันนี้</span>
+      <span id="today-log-count" style="font-family:var(--mono);"></span>
+    </div>
+    <div id="today-log-list"></div>
+  </div>
+  <div class="slabel">Menu Input / เลือกเมนูและจำนวน</div>
+  <div class="menu-list" id="menu-list"></div>
+  <div style="flex:1"></div>
+</div>
+
+<div class="page" id="page-reports">
+  <div class="hcard"><div><div class="hcard-title">Sales Data Report / รายงานข้อมูลการขาย</div></div></div>
+  <div class="report-filters">
+    <select class="filter-select" id="report-mode" onchange="onModeChange()">
+      <option value="day">By Date / รายวัน</option>
+      <option value="month">By Month / รายเดือน</option>
+    </select>
+    <input class="filter-input" type="date" id="report-date" onchange="renderReport()">
+    <input class="filter-input" type="month" id="report-month" style="display:none;" onchange="renderReport()">
+  </div>
+  <div id="report-content"></div>
+  <div style="flex:1"></div>
+</div>
+
+<div class="page" id="page-admin">
+  <div class="admin-sub-nav">
+    <button class="admin-sub-tab active" onclick="switchAdminSub('menus')">Menu<br>เมนู</button>
+    <button class="admin-sub-tab" onclick="switchAdminSub('bulk')">Edit<br>แก้ไขยอด</button>
+    <button class="admin-sub-tab" onclick="switchAdminSub('sync')">Sync<br>ส่งข้อมูล</button>
+    <button class="admin-sub-tab" onclick="switchAdminSub('settings')">Settings<br>ตั้งค่า</button>
+  </div>
+
+  <div class="admin-sub-page active" id="admin-menus">
+    <div class="admin-sheet-wrap" id="admin-list"></div>
+    <button class="add-btn" onclick="addMenu()">+ Add Menu / เพิ่มเมนู</button>
+  </div>
+
+  <div class="admin-sub-page" id="admin-bulk">
+    <input class="filter-input" type="date" id="bulk-date" onchange="renderBulk()" style="width:100%;">
+    <div class="slabel">Edit / Delete by Entry (รายการแต่ละครั้ง)</div>
+    <div id="bulk-entries"></div>
+    <div class="slabel">Direct Total Adjustment / แก้ไขยอดรวมรายวันตรงนี้</div>
+    <div id="bulk-total-section"></div>
+  </div>
+
+  <div class="admin-sub-page" id="admin-sync">
+    <div class="slabel">Apps Script URL <span style="font-weight:400;color:var(--text3);">— Setup 1 time only</span></div>
+    <div class="url-field">
+      <span class="url-label">URL</span>
+      <input type="url" id="script-url" placeholder="https://script.google.com/macros/s/..." oninput="saveUrl()">
+    </div>
+    <div class="guide" id="setup-guide">
+      <b>How to setup Google Sheet / วิธีตั้งค่าเชื่อมโยง</b><br>
+      1. Google Sheet → <code>Extensions</code> → <code>Apps Script</code><br>
+      2. Click "Copy Apps Script Code" below → Paste → Save(💾)<br>
+      3. <code>Deploy</code> → <code>New Deployment</code> → Type: <code>Web App</code><br>
+      4. Who has access: <code>Anyone</code> → Deploy → Copy URL and Paste above.<br>
+    </div>
+    <button class="btn btn-outline" style="padding:12px;font-size:12px;" onclick="copyScript()">📋 Copy Apps Script Code / คัดลอกโค้ด</button>
+
+    <div class="divider"></div>
+
+    <div class="slabel">Select Period / เลือกช่วงเวลาที่ต้องการส่ง</div>
+    <div class="date-range-wrap">
+      <div class="date-range-row">
+        <span class="date-range-label">Start / เริ่ม</span>
+        <input class="date-range-input" type="date" id="sync-from" onchange="updateSyncPreview()">
+      </div>
+      <div class="date-range-row">
+        <span class="date-range-label">End / สิ้นสุด</span>
+        <input class="date-range-input" type="date" id="sync-to" onchange="updateSyncPreview()">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn btn-outline" style="flex:0 0 auto;padding:8px 12px;font-size:11px;" onclick="setRange('today')">Today / วันนี้</button>
+      <button class="btn btn-outline" style="flex:0 0 auto;padding:8px 12px;font-size:11px;" onclick="setRange('week')">This Week / สัปดาห์นี้</button>
+      <button class="btn btn-outline" style="flex:0 0 auto;padding:8px 12px;font-size:11px;" onclick="setRange('month')">This Month / เดือนนี้</button>
+      <button class="btn btn-outline" style="flex:0 0 auto;padding:8px 12px;font-size:11px;" onclick="setRange('all')">All Data / ทั้งหมด</button>
+    </div>
+
+    <div class="sync-preview" id="sync-preview">Select range to preview data.</div>
+
+    <div class="progress-wrap" id="progress-wrap">
+      <div class="progress-label" id="progress-label">Uploading...</div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-bar"></div></div>
+      <div class="progress-detail" id="progress-detail"></div>
+    </div>
+
+    <div class="slabel">Transmission Log / บันทึกการส่งข้อมูล</div>
+    <div class="syslog" id="syslog">Waiting...</div>
+  </div>
+
+  <div class="admin-sub-page" id="admin-settings">
+    <div class="slabel">Change Admin PIN / เปลี่ยนรหัสผ่านผู้ดูแลระบบ</div>
+    <div class="setting-group">
+      <div class="setting-row">
+        <div class="setting-label">Current PIN / รหัสปัจจุบัน</div>
+        <input class="setting-input" type="password" id="pw-current" maxlength="10" placeholder="Current">
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">New PIN / รหัสใหม่</div>
+        <input class="setting-input" type="password" id="pw-new" maxlength="10" placeholder="New PIN">
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Confirm PIN / ยืนยันรหัสใหม่</div>
+        <input class="setting-input" type="password" id="pw-confirm" maxlength="10" placeholder="Re-enter">
+      </div>
+    </div>
+    <button class="btn btn-primary" style="padding:14px;" onclick="changePw()">Change Password / เปลี่ยนรหัสผ่าน</button>
+    <div class="divider"></div>
+    <div class="slabel">Data Management / จัดการข้อมูล</div>
+    <div class="setting-group">
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Export Sales Data / สำรองข้อมูล</div>
+          <div class="setting-sub">Backup as JSON file</div>
+        </div>
+        <button class="btn btn-outline" style="flex:0 0 auto;padding:8px 14px;font-size:12px;" onclick="exportData()">Export</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" style="color:var(--danger);">Clear All Data / ลบข้อมูลทั้งหมด</div>
+          <div class="setting-sub">Cannot be undone / ไม่สามารถกู้คืนได้</div>
+        </div>
+        <button class="btn btn-outline" style="flex:0 0 auto;padding:8px 14px;font-size:12px;color:var(--danger);border-color:var(--danger);" onclick="clearAllData()">Delete All</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="flex:1"></div>
+</div>
+
+<div class="bottom-bar" id="bar-sales">
+  <button class="btn btn-ghost" style="flex:0 0 auto;padding:14px 18px;" onclick="resetQty()">↺</button>
+  <button class="btn btn-primary" onclick="doSave()">Save Sales / บันทึกการขาย</button>
+</div>
+<div class="bottom-bar" id="bar-reports" style="display:none;"></div>
+<div class="bottom-bar" id="bar-admin-menus" style="display:none变量">
+  <button class="btn btn-primary" onclick="saveMenus()">Save Menu Settings / บันทึกการตั้งค่าเมนู</button>
+</div>
+<div class="bottom-bar" id="bar-admin-bulk" style="display:none;">
+  <button class="btn btn-primary" onclick="saveBulkTotal()">Save Daily Total / บันทึกยอดรวมรายวัน</button>
+</div>
+<div class="bottom-bar" id="bar-admin-sync" style="display:none;">
+  <button class="btn btn-sheet" id="sync-btn" onclick="doSync()">📤 Sync to Google Sheet / ส่งข้อมูลไปยังกูเกิลชีท</button>
+</div>
+<div class="bottom-bar" id="bar-admin-settings" style="display:none;"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══ STATE ═══ */
+let adminUnlocked = false;
+let curAdminSub = 'menus';
+let editingId = null;
+let editQty = [];
+let bulkTotalQty = {};
+
+// Default menus tailored for DD KOREA (Chicken Breast Products)
+let menus = JSON.parse(localStorage.getItem('cafe_menus')||'null') || [
+  {name:"Original Chicken Breast / รสออริจินัล",price:65,icon:"🍗"},
+  {name:"Spicy Chicken Breast / รสเผ็ด",price:70,icon:"🌶️"},
+  {name:"Black Pepper Chicken Breast / รสพริกไทยดำ",price:70,icon:"🧄"},
+  {name:"Garlic Chicken Breast / รสกระเทียม",price:70,icon:"🧄"},
+  {name:"BBQ Chicken Breast / รสบาร์บีคิว",price:70,icon:"🔥"}
+];
+let qty = menus.map(()=>0);
+let salesLog = JSON.parse(localStorage.getItem('cafe_sales')||'[]');
+
+/* ═══ DATE HELPERS ═══ */
+function p2(n){return String(n).padStart(2,'0');}
+const _now = new Date();
+const TODAY_KEY = `${_now.getFullYear()}-${p2(_now.getMonth()+1)}-${p2(_now.getDate())}`;
+
+function dateLabel(d){
+  const dt = new Date(d+'T00:00:00');
+  const daysEng = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const daysThai = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+  const wEng = daysEng[dt.getDay()];
+  const wThai = daysThai[dt.getDay()];
+  return `${dt.getFullYear()}.${p2(dt.getMonth()+1)}.${p2(dt.getDate())} (${wEng} / ${wThai})`;
+}
+function isoToday(){return TODAY_KEY;}
+function isoWeekStart(){
+  const d=new Date(_now);d.setDate(d.getDate()-d.getDay());
+  return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+}
+function isoMonthStart(){return `${_now.getFullYear()}-${p2(_now.getMonth()+1)}-01`;}
+function isoAllStart(){
+  if(!salesLog.length) return TODAY_KEY;
+  return salesLog.map(s=>s.date).sort()[0];
+}
+
+(function(){
+  const daysEng = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const daysThai = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+  document.getElementById('today-label').textContent=
+    `${_now.getFullYear()}.${p2(_now.getMonth()+1)}.${p2(_now.getDate())} (${daysEng[_now.getDay()]} / ${daysThai[_now.getDay()]})`;
+  document.getElementById('report-date').value=TODAY_KEY;
+  document.getElementById('report-month').value=`${_now.getFullYear()}-${p2(_now.getMonth()+1)}`;
+  document.getElementById('bulk-date').value=TODAY_KEY;
+  document.getElementById('sync-from').value=TODAY_KEY;
+  document.getElementById('sync-to').value=TODAY_KEY;
+  const url=localStorage.getItem('script_url')||'';
+  document.getElementById('script-url').value=url;
+  updateSheetBadge(!!url);
+})();
+
+/* ═══ URL / BADGE ═══ */
+function saveUrl(){
+  const url=document.getElementById('script-url').value.trim();
+  localStorage.setItem('script_url',url);
+  updateSheetBadge(!!url);
+  updateSyncPreview();
+}
+function updateSheetBadge(ok){
+  const s=document.getElementById('sheet-status');
+  s.textContent=ok?'Connected / เชื่อมต่อแล้ว':'Disconnected / ยังไม่เชื่อมต่อ';
+  s.className='badge '+(ok?'badge-sheet':'badge-gray');
+}
+
+/* ═══ LOCK ═══ */
+function requireAdmin(){
+  if(adminUnlocked){switchTab('admin');return;}
+  document.getElementById('lock-screen').classList.remove('hidden');
+  document.getElementById('lock-input').value='';
+  document.getElementById('lock-err').textContent='';
+  setTimeout(()=>document.getElementById('lock-input').focus(),100);
+}
+function checkPw(){
+  const pw=localStorage.getItem('admin_pw')||'1234';
+  if(document.getElementById('lock-input').value===pw){
+    document.getElementById('lock-screen').classList.add('hidden');
+    adminUnlocked=true; switchTab('admin');
+  } else {
+    document.getElementById('lock-err').textContent='Wrong Password / รหัสผ่านไม่ถูกต้อง';
+    document.getElementById('lock-input').value='';
+    document.getElementById('lock-input').focus();
+  }
+}
+
+/* ═══ PW CHANGE ═══ */
+function changePw(){
+  const cur=document.getElementById('pw-current').value;
+  const nw=document.getElementById('pw-new').value;
+  const cnf=document.getElementById('pw-confirm').value;
+  if(cur!==(localStorage.getItem('admin_pw')||'1234')){toast('Current password incorrect / รหัสปัจจุบันไม่ถูกต้อง');return;}
+  if(!nw||nw.length<4){toast('New PIN must be at least 4 digits / รหัสใหม่ต้องมีอย่างน้อย 4 ตัว');return;}
+  if(nw!==cnf){toast('Passwords do not match / รหัสผ่านไม่ตรงกัน');return;}
+  localStorage.setItem('admin_pw',nw);
+  ['pw-current','pw-new','pw-confirm'].forEach(id=>document.getElementById(id).value='');
+  toast('Password Changed Successfully / เปลี่ยนรหัสผ่านสำเร็จ ✓');
+}
+
+/* ═══ TAB ═══ */
+function switchTab(t){
+  document.querySelectorAll('.nav-tab').forEach((el,i)=>
+    el.classList.toggle('active',['sales','reports','admin'][i]===t));
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+t).classList.add('active');
+  document.getElementById('bar-sales').style.display=t==='sales'?'flex':'none';
+  document.getElementById('bar-reports').style.display=t==='reports'?'flex':'none';
+  ['menus','bulk','sync','settings'].forEach(s=>{
+    const el=document.getElementById('bar-admin-'+s);
+    if(el) el.style.display=(t==='admin'&&s===curAdminSub)?'flex':'none';
+  });
+  if(t==='admin'){renderAdmin();renderBulk();updateSyncPreview();}
+  if(t==='reports') renderReport();
+}
+function switchAdminSub(s){
+  curAdminSub=s;
+  document.querySelectorAll('.admin-sub-tab').forEach((el,i)=>
+    el.classList.toggle('active',['menus','bulk','sync','settings'][i]===s));
+  document.querySelectorAll('.admin-sub-page').forEach(el=>el.classList.remove('active'));
+  document.getElementById('admin-'+s).classList.add('active');
+  ['menus','bulk','sync','settings'].forEach(k=>{
+    const el=document.getElementById('bar-admin-'+k);
+    if(k===s) el.style.display='flex';
+  });
+  if(s==='sync') updateSyncPreview();
+  if(s==='bulk') renderBulk();
+}
+
+/* ═══ SALES ═══ */
+function renderSales(){
+  const list=document.getElementById('menu-list');
+  if(!menus.length){list.innerHTML='<div class="empty">Please add products in the Admin tab / กรุณาเพิ่มรายการสินค้าในเมนูผู้ดูแล</div>';return;}
+  list.innerHTML=menus.map((m,i)=>`
+    <div class="menu-item ${qty[i]>0?'has-qty':''}">
+      <div class="menu-icon">${m.icon||'🍗'}</div>
+      <div class="menu-info">
+        <div class="menu-name">${m.name}</div>
+        <div class="menu-price">฿${Number(m.price).toLocaleString()}</div>
+      </div>
+      <div class="qty-ctrl">
+        <button class="qty-btn" onclick="chg(${i},-1)">−</button>
+        <span class="qty-num">${qty[i]}</span>
+        <button class="qty-btn" onclick="chg(${i},1)">+</button>
+      </div>
+    </div>`).join('');
+  renderTodaySummary();
+  renderTodayLog();
+}
+function chg(i,d){qty[i]=Math.max(0,qty[i]+d);renderSales();}
+function resetQty(){qty=menus.map(()=>0);renderSales();toast('Reset Completed / รีเซ็ตจำนวนแล้ว');}
+function renderTodaySummary(){
+  const saved=salesLog.filter(s=>s.date===TODAY_KEY);
+  let tq=saved.reduce((s,e)=>s+e.rows.reduce((a,r)=>a+r.qty,0),0);
+  let ta=saved.reduce((s,e)=>s+e.total,0);
+  qty.forEach((q,i)=>{tq+=q;ta+=q*Number(menus[i].price);});
+  document.getElementById('total-qty').textContent=tq;
+  document.getElementById('total-amt').textContent='฿'+ta.toLocaleString();
+}
+function renderTodayLog(){
+  const entries=salesLog.filter(s=>s.date===TODAY_KEY);
+  const wrap=document.getElementById('today-log-wrap');
+  if(!entries.length){wrap.style.display='none';return;}
+  wrap.style.display='';
+  document.getElementById('today-log-count').textContent=entries.length+' Items / รายการ';
+  document.getElementById('today-log-list').innerHTML=[...entries].reverse().map(e=>{
+    const t=new Date(e.ts);
+    return `<div class="log-row">
+      <span class="log-time">${p2(t.getHours())}:${p2(t.getMinutes())}</span>
+      <span class="log-items">${e.rows.map(r=>`${r.name} × ${r.qty}`).join(' · ')}</span>
+      <span class="log-amt">฿${e.total.toLocaleString()}</span>
+      <button class="icon-btn" onclick="openEdit('${e.id}')">✎</button>
+      <button class="icon-btn" onclick="deleteEntry('${e.id}')">×</button>
+    </div>`;
+  }).join('');
+}
+async function doSave(){
+  const rows=menus.map((m,i)=>({name:m.name,price:Number(m.price),qty:qty[i],amt:Number(m.price)*qty[i]})).filter(r=>r.qty>0);
+  if(!rows.length){toast('Please enter quantity / กรุณาใส่จำนวนสินค้า');return;}
+  const total=rows.reduce((s,r)=>s+r.amt,0);
+  salesLog.push({id:'s'+Date.now(),date:TODAY_KEY,ts:Date.now(),rows,total});
+  persist();
+  qty=menus.map(()=>0);
+  renderSales();
+  toast('Sales Saved Successfully / บันทึกยอดขายสำเร็จ ✓');
+}
+function deleteEntry(id){
+  if(!confirm('Delete this entry? / ต้องการลบรายการนี้ใช่ไหม?')) return;
+  salesLog=salesLog.filter(s=>s.id!==id);
+  persist();renderSales();renderBulk();renderReport();toast('Deleted / ลบเสร็จสิ้น');
+}
+
+/* ═══ EDIT MODAL ═══ */
+function openEdit(id){
+  const entry=salesLog.find(s=>s.id===id);
+  if(!entry) return;
+  editingId=id;
+  editQty=menus.map(m=>{const r=entry.rows.find(r=>r.name===m.name);return r?r.qty:0;});
+  const t=new Date(entry.ts);
+  document.getElementById('edit-modal-sub').textContent=
+    `${dateLabel(entry.date)}  ${p2(t.getHours())}:${p2(t.getMinutes())}`;
+  document.getElementById('modal-menu-list').innerHTML=menus.map((m,i)=>`
+    <div class="modal-menu-row">
+      <span style="font-size:16px;margin-right:6px;">${m.icon||'🍗'}</span>
+      <span class="modal-menu-name">${m.name}<br>
+        <span style="font-size:11px;color:var(--text3);font-family:var(--mono);">฿${Number(m.price).toLocaleString()}</span>
+      </span>
+      <div class="modal-qty-ctrl">
+        <button class="modal-qty-btn" onclick="eChg(${i},-1)">−</button>
+        <span class="modal-qty-num" id="eqty-${i}">${editQty[i]}</span>
+        <button class="modal-qty-btn" onclick="eChg(${i},1)">+</button>
+      </div>
+    </div>`).join('');
+  document.getElementById('edit-modal').classList.remove('hidden');
+}
+function eChg(i,d){editQty[i]=Math.max(0,editQty[i]+d);const el=document.getElementById('eqty-'+i);if(el)el.textContent=editQty[i];}
+function closeModal(){document.getElementById('edit-modal').classList.add('hidden');editingId=null;}
+function saveEdit(){
+  if(!editingId) return;
+  const rows=menus.map((m,i)=>({name:m.name,price:Number(m.price),qty:editQty[i],amt:Number(m.price)*editQty[i]})).filter(r=>r.qty>0);
+  if(!rows.length){toast('Please select at least 1 item / ต้องมีจำนวนขั้นต่ำ 1 ชิ้น');return;}
+  const idx=salesLog.findIndex(s=>s.id===editingId);
+  if(idx>=0) salesLog[idx]={...salesLog[idx],rows,total:rows.reduce((s,r)=>s+r.amt,0)};
+  persist();closeModal();renderSales();renderBulk();renderReport();toast('Updated Successfully / แก้ไขข้อมูลสำเร็จ ✓');
+}
+
+/* ═══ BULK EDIT ═══ */
+function renderBulk(){
+  const d=document.getElementById('bulk-date').value;
+  const entries=salesLog.filter(s=>s.date===d);
+  const entriesEl=document.getElementById('bulk-entries');
+  entriesEl.innerHTML=entries.length?entries.map(e=>{
+    const t=new Date(e.ts);
+    return `<div class="bulk-entry">
+      <div class="bulk-entry-header">
+        <span class="bulk-entry-time">${p2(t.getHours())}:${p2(t.getMinutes())}</span>
+        <span class="bulk-entry-items">${e.rows.map(r=>`${r.name} × ${r.qty}`).join(' · ')}</span>
+        <span class="bulk-entry-amt">฿${e.total.toLocaleString()}</span>
+        <button class="icon-btn" onclick="openEdit('${e.id}')">✎</button>
+        <button class="icon-btn" onclick="deleteEntry('${e.id}')">×</button>
+      </div>
+    </div>`;
+  }).join(''):'<div class="empty">No sales history for this date / ไม่มีประวัติการขายในวันนี้</div>';
+
+  // aggregate
+  const agg={};menus.forEach(m=>{agg[m.name]=0;});
+  entries.forEach(e=>e.rows.forEach(r=>{if(agg[r.name]!==undefined)agg[r.name]+=r.qty;}));
+  if(!bulkTotalQty[d]) bulkTotalQty[d]={...agg};
+
+  document.getElementById('bulk-total-section').innerHTML=`
+    <div class="admin-sheet-wrap">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead><tr style="background:var(--surface2);">
+          <th style="padding:9px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text3);border-bottom:1px solid var(--border);">Item / เมนู</th>
+          <th style="padding:9px 12px;text-align:right;font-size:11px;font-weight:600;color:var(--text3);border-bottom:1px solid var(--border);">Current / ตอนนี้</th>
+          <th style="padding:9px 12px;text-align:right;font-size:11px;font-weight:600;color:var(--text3);border-bottom:1px solid var(--border);">Edit / แก้ไข</th>
+          <th style="padding:9px 12px;text-align:right;font-size:11px;font-weight:600;color:var(--text3);border-bottom:1px solid var(--border);">Total / ยอด</th>
+        </tr></thead>
+        <tbody>
+          ${menus.map((m,i)=>{
+            const cur=agg[m.name]||0;
+            const ev=bulkTotalQty[d]?.[m.name]??cur;
+            return `<tr style="border-bottom:1px solid var(--border);">
+              <td style="padding:8px 12px;font-size:13px;">${m.icon||''}${m.name}</td>
+              <td style="padding:8px 12px;text-align:right;font-family:var(--mono);font-size:13px;color:var(--text3);">${cur}</td>
+              <td style="padding:6px 8px;text-align:right;">
+                <input type="number" min="0" value="${ev}" style="width:60px;border:1px solid var(--border2);border-radius:6px;padding:4px 6px;font-family:var(--mono);font-size:14px;text-align:right;outline:none;background:var(--surface);"
+                  oninput="onBulkInput('${d}','${m.name}',+this.value,${i})" id="bi-${i}">
+              </td>
+              <td style="padding:8px 12px;text-align:right;font-family:var(--mono);font-size:13px;color:var(--text3);" id="ba-'+idx+'">฿${(ev*Number(m.price)).toLocaleString()}</td>
+            </tr>`;
+          }).join('')}
+          <tr style="background:var(--accent-light);">
+            <td style="padding:10px 12px;font-weight:600;color:var(--accent-text);">Total / รวม</td>
+            <td style="padding:10px 12px;text-align:right;font-family:var(--mono);font-weight:600;color:var(--accent-text);">${Object.values(agg).reduce((s,v)=>s+v,0)}</td>
+            <td style="padding:10px 12px;text-align:right;font-family:var(--mono);font-weight:600;color:var(--accent-text);" id="bulk-total-qty-cell">—</td>
+            <td style="padding:10px 12px;text-align:right;font-family:var(--mono);font-weight:600;color:var(--accent-text);" id="bulk-total-amt-cell">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="font-size:12px;color:var(--text3);padding:6px 2px;">Saving total will merge all entries on this date into one single summary.</div>`;
+  updateBulkTotals(d);
+}
+function onBulkInput(d,name,val,idx){
+  if(!bulkTotalQty[d]) bulkTotalQty[d]={};
+  bulkTotalQty[d][name]=Math.max(0,isNaN(val)?0:val);
+  const m=menus.find(m=>m.name===name);
+  const el=document.getElementById('ba-'+idx);
+  if(el) el.textContent='฿'+(bulkTotalQty[d][name]*Number(m?.price||0)).toLocaleString();
+  updateBulkTotals(d);
+}
+function updateBulkTotals(d){
+  if(!bulkTotalQty[d]) return;
+  const tq=menus.reduce((s,m)=>s+(bulkTotalQty[d][m.name]||0),0);
+  const ta=menus.reduce((s,m)=>s+(bulkTotalQty[d][m.name]||0)*Number(m.price),0);
+  const qEl=document.getElementById('bulk-total-qty-cell');
+  const aEl=document.getElementById('bulk-total-amt-cell');
+  if(qEl) qEl.textContent=tq+' Pcs';
+  if(aEl) aEl.textContent='฿'+ta.toLocaleString();
+}
+function saveBulkTotal(){
+  const d=document.getElementById('bulk-date').value;
+  if(!bulkTotalQty[d]){toast('Please input quantity / กรุณากรอกจำนวนก่อนบันทึก');return;}
+  const rows=menus.map(m=>({name:m.name,price:Number(m.price),qty:bulkTotalQty[d][m.name]||0,amt:(bulkTotalQty[d][m.name]||0)*Number(m.price)})).filter(r=>r.qty>0);
+  if(!rows.length){toast('No items to save / ไม่มีรายการสินค้าที่จะบันทึก');return;}
+  const total=rows.reduce((s,r)=>s+r.amt,0);
+  const tq=rows.reduce((s,r)=>s+r.qty,0);
+  if(!confirm(`Merge and replace all entries for ${d}?\nTotal: ${tq} Pcs / ฿${total.toLocaleString()}`)) return;
+  salesLog=salesLog.filter(s=>s.date!==d);
+  salesLog.push({id:'bulk'+Date.now(),date:d,ts:Date.now(),rows,total});
+  persist();delete bulkTotalQty[d];
+  renderBulk();renderSales();renderReport();toast('Saved Successfully / บันทึกยอดรวมสำเร็จ ✓');
+}
+
+/* ═══ SYNC ═══ */
+function setRange(type){
+  const from=document.getElementById('sync-from');
+  const to=document.getElementById('sync-to');
+  to.value=TODAY_KEY;
+  if(type==='today'){from.value=TODAY_KEY;}
+  else if(type==='week'){from.value=isoWeekStart();}
+  else if(type==='month'){from.value=isoMonthStart();}
+  else if(type==='all'){from.value=isoAllStart();}
+  updateSyncPreview();
+}
+
+function getFilteredForSync(){
+  const from=document.getElementById('sync-from').value;
+  const to=document.getElementById('sync-to').value;
+  if(!from||!to) return [];
+  return salesLog.filter(s=>s.date>=from&&s.date<=to);
+}
+
+function updateSyncPreview(){
+  const entries=getFilteredForSync();
+  const from=document.getElementById('sync-from').value;
+  const to=document.getElementById('sync-to').value;
+  const el=document.getElementById('sync-preview');
+  const url=localStorage.getItem('script_url')||'';
+
+  if(!from||!to){el.innerHTML='Please select date range / กรุณาเลือกช่วงเวลา';return;}
+  if(from>to){el.innerHTML='⚠️ Invalid date range / ช่วงวันที่ไม่ถูกต้อง';return;}
+
+  const days=[...new Set(entries.map(s=>s.date))].sort();
+  const totalQty=entries.reduce((s,e)=>s+e.rows.reduce((a,r)=>a+r.qty,0),0);
+  const totalAmt=entries.reduce((s,e)=>s+e.total,0);
+
+  if(!entries.length){
+    el.innerHTML=`<b>${from} ~ ${to}</b><br>No data found in this period / ไม่มีข้อมูลการขายในช่วงเวลานี้`;return;
+  }
+
+  el.innerHTML=`
+    <b>Preview Data / ตรวจสอบก่อนส่งข้อมูล</b><br>
+    Period: ${from} ~ ${to}<br>
+    Active Days: ${days.length} Day(s) (${entries.length} records)<br>
+    Total Volume: ${totalQty} Pcs / ฿${totalAmt.toLocaleString()}<br>
+    <br>
+    * Duplicate protection is active. Existing records will be skipped.<br>
+    ${!url?'<br>⚠️ Please input Apps Script URL first.':'✓ URL Connected — Click button below to Sync.'}
+  `;
+}
+
+async function doSync(){
+  const url=localStorage.getItem('script_url')||'';
+  if(!url){toast('Please enter Apps Script URL / กรุณาใส่ URL ของสคริปต์ก่อน');switchAdminSub('sync');return;}
+  const entries=getFilteredForSync();
+  if(!entries.length){toast('No data to transmit / ไม่มีข้อมูลที่จะส่ง');return;}
+
+  const btn=document.getElementById('sync-btn');
+  btn.disabled=true;btn.textContent='Syncing / กำลังส่งข้อมูล...';
+
+  const pw=document.getElementById('progress-wrap');
+  const pb=document.getElementById('progress-bar');
+  const pl=document.getElementById('progress-label');
+  const pd=document.getElementById('progress-detail');
+  pw.classList.add('show');
+
+  setLog('📡 Checking existing IDs on Google Sheet...');
+  pl.textContent='Checking data... / กำลังตรวจสอบข้อมูลเก่า';
+  pb.style.width='10%';
+
+  let existingIds = new Set();
+  try{
+    const res=await callScript({action:'getExistingIds'});
+    if(res.ids) existingIds=new Set(res.ids);
+    setLog(`✓ Verified ${existingIds.size} records on Sheet`,'ok');
+  }catch(e){
+    setLog('Failed to check IDs. Proceeding with backup method','');
+  }
+
+  const toSend=entries.filter(e=>!existingIds.has(e.id));
+  pb.style.width='20%';
+
+  if(!toSend.length){
+    setLog('✓ No new data found. All records already synced.','ok');
+    pl.textContent='Done / เสร็จสิ้น';pb.style.width='100%';
+    pd.textContent='Everything is up to date.';
+    btn.disabled=false;btn.textContent='📤 Sync to Google Sheet';
+    toast('Already synced / ข้อมูลทั้งหมดอัปเดตเป็นปัจจุบันอยู่แล้ว');
+    updateSyncPreview();
+    return;
+  }
+
+  setLog(`📤 Syncing ${toSend.length} new records...`);
+  pd.textContent=`New: ${toSend.length} / Skipped: ${entries.length-toSend.length}`;
+
+  const CHUNK=20;
+  let sent=0,failed=0;
+  const chunks=[];
+  for(let i=0;i<toSend.length;i+=CHUNK) chunks.push(toSend.slice(i,i+CHUNK));
+
+  for(let ci=0;ci<chunks.length;ci++){
+    const chunk=chunks[ci];
+    try{
+      await callScript({action:'batchSaveSales',entries:chunk.map(e=>({
+        entryId:e.id,
+        date:dateLabel(e.date),
+        dateKey:e.date,
+        rows:e.rows,
+        totalQty:e.rows.reduce((s,r)=>s+r.qty,0),
+        totalAmt:e.total
+      }))});
+      sent+=chunk.length;
+    }catch(er){
+      failed+=chunk.length;
+      setLog(`Error at Chunk ${ci+1}: ${er.message}`,'err');
+    }
+    const pct=20+Math.round(((ci+1)/chunks.length)*75);
+    pb.style.width=pct+'%';
+    pl.textContent=`Syncing... ${sent+failed}/${toSend.length}`;
+    pd.textContent=`Success: ${sent} / Failed: ${failed}`;
+    await sleep(300);
+  }
+
+  pb.style.width='100%';
+  if(failed===0){
+    setLog(`✅ Sync Successful! Added ${sent} new items.`,'ok');
+    pl.textContent='Sync Success ✓';
+    toast(`Successfully Transmitted ${sent} records!`);
+  } else {
+    setLog(`⚠️ Sync completed with errors (Success: ${sent}, Failed: ${failed})`,'err');
+    pl.textContent='Partial Failure';
+    toast(`Success: ${sent}, Failed: ${failed}`);
+  }
+
+  btn.disabled=false;btn.textContent='📤 Sync to Google Sheet';
+  updateSyncPreview();
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+/* ═══ REPORTS ═══ */
+function onModeChange(){
+  const m=document.getElementById('report-mode').value;
+  document.getElementById('report-date').style.display=m==='day'?'':'none';
+  document.getElementById('report-month').style.display=m==='month'?'':'none';
+  renderReport();
+}
+function renderReport(){
+  const mode=document.getElementById('report-mode').value;
+  let filtered=mode==='day'
+    ?salesLog.filter(s=>s.date===document.getElementById('report-date').value)
+    :salesLog.filter(s=>s.date&&s.date.startsWith(document.getElementById('report-month').value));
+  const content=document.getElementById('report-content');
+  if(!filtered.length){content.innerHTML='<div class="empty">No sales data for this period / ไม่มีข้อมูลยอดขายในช่วงนี้</div>';return;}
+  const agg={};
+  filtered.forEach(s=>s.rows.forEach(r=>{
+    if(!agg[r.name]) agg[r.name]={name:r.name,qty:0,amt:0};
+    agg[r.name].qty+=r.qty;agg[r.name].amt+=r.amt;
+  }));
+  const items=Object.values(agg).sort((a,b)=>b.qty-a.qty);
+  const tq=items.reduce((s,i)=>s+i.qty,0);
+  const ta=items.reduce((s,i)=>s+i.amt,0);
+  const mx=Math.max(...items.map(i=>i.qty),1);
+  const entryRows=mode==='day'?[...filtered].reverse().map(e=>{
+    const t=new Date(e.ts);
+    return `<tr><td class="mono">${p2(t.getHours())}:${p2(t.getMinutes())}</td>
+      <td style="font-size:12px;color:var(--text2);">${e.rows.map(r=>`${r.name} × ${r.qty}`).join(' · ')}</td>
+      <td class="mono tr">฿${e.total.toLocaleString()}</td></tr>`;
+  }).join(''):'';
+  content.innerHTML=`
+    <div class="summary">
+      <div class="stat"><div class="stat-label">Total Items Sold<br>จำนวนชิ้นรวม</div><div class="stat-value">${tq}</div></div>
+      <div class="stat"><div class="stat-label">Total Revenue<br>รายได้รวม</div><div class="stat-value green">฿${ta.toLocaleString()}</div></div>
+    </div>
+    <div class="slabel">Sales Volume Chart / แผนภูมิยอดขาย</div>
+    <div class="chart-bar-wrap">${items.map(i=>`
+      <div class="chart-row">
+        <div class="chart-label">${i.name}</div>
+        <div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${Math.round(i.qty/mx*100)}%"></div></div>
+        <div class="chart-val">${i.qty} Pcs</div>
+      </div>`).join('')}</div>
+    <div class="slabel">Item Performance / ยอดแยกตามเมนู</div>
+    <div class="report-table-wrap"><table class="report-table">
+      <thead><tr><th>Menu / รายการ</th><th class="tr">Qty / จำนวน</th><th class="tr">Amount / ยอดเงิน</th></tr></thead>
+      <tbody>
+        ${items.map(i=>`<tr><td>${i.name}</td><td class="mono tr">${i.qty} Pcs</td><td class="mono tr">฿${i.amt.toLocaleString()}</td></tr>`).join('')}
+        <tr class="sub"><td>Total / รวมทั้งหมด</td><td class="mono tr">${tq} Pcs</td><td class="mono tr">฿${ta.toLocaleString()}</td></tr>
+      </tbody>
+    </table></div>
+    ${mode==='day'&&filtered.length?`
+    <div class="slabel">Transaction Logs / ประวัติรายการ (${filtered.length} 건)</div>
+    <div class="report-table-wrap"><table class="report-table">
+      <thead><tr><th>Time</th><th>Details</th><th class="tr">Amount</th></tr></thead>
+      <tbody>${entryRows}</tbody>
+    </table></div>`:''}`;
+}
+
+/* ═══ ADMIN MENUS ═══ */
+function renderAdmin(){
+  const list=document.getElementById('admin-list');
+  if(!menus.length){list.innerHTML='<div class="empty">No products / ไม่มีรายการสินค้า</div>';return;}
+  list.innerHTML=menus.map((m,i)=>`
+    <div class="admin-row">
+      <div class="admin-row-icon" onclick="cycleIcon(${i})">${m.icon||'🍗'}</div>
+      <div class="a-sep"></div>
+      <input class="admin-input" type="text" value="${m.name}" placeholder="Product Name" oninput="menus[${i}].name=this.value">
+      <div class="a-sep"></div>
+      <input class="admin-input price-input" type="number" value="${m.price}" placeholder="Price" oninput="menus[${i}].price=+this.value">
+      <span style="font-size:12px;color:var(--text3);flex-shrink:0;margin-left:4px;">฿</span>
+      <button class="admin-del" onclick="delMenu(${i})">×</button>
+    </div>`).join('');
+}
+const ICONS_LIST=['🍗','🌶️','🧄','🔥','🥩','🍔','🥗','📦','☕','🥛'];
+function cycleIcon(i){const c=ICONS_LIST.indexOf(menus[i].icon||'🍗');menus[i].icon=ICONS_LIST[(c+1)%ICONS_LIST.length];renderAdmin();}
+function addMenu(){menus.push({name:'',price:0,icon:'🍗'});renderAdmin();const rows=document.querySelectorAll('.admin-row');if(rows.length)rows[rows.length-1].querySelector('input').focus();}
+function delMenu(i){if(confirm(`Remove "${menus[i].name}"?`)){menus.splice(i,1);qty=menus.map(()=>0);renderAdmin();}}
+function saveMenus(){
+  for(let m of menus){if(!m.name.trim()){toast('Please fill out all product names / กรุณากรอกชื่อสินค้าให้ครบถ้วน');return;}}
+  localStorage.setItem('cafe_menus',JSON.stringify(menus));
+  qty=menus.map(()=>0);renderSales();toast('Menu Configuration Saved / บันทึกการตั้งค่าเมนูแล้ว');
+}
+
+/* ═══ SHEET CONNECTION ═══ */
+async function callScript(data){
+  const url=localStorage.getItem('script_url')||'';
+  if(!url) throw new Error('URL Missing');
+  const resp=await fetch(url,{method:'POST',body:JSON.stringify(data),headers:{'Content-Type':'text/plain'}});
+  if(!resp.ok) throw new Error('HTTP Error '+resp.status);
+  return resp.json().catch(()=>({}));
+}
+function setLog(msg,type=''){
+  const el=document.getElementById('syslog');if(!el)return;
+  const t=new Date().toLocaleTimeString('ko-KR');
+  el.textContent=`[${t}] ${msg}`;
+  el.className='syslog'+(type==='ok'?' syslog-ok':type==='err'?' syslog-err':'');
+}
+function copyScript(){
+  const code=`// DD KOREA POS Backend Script
+const SHEET_SALES = 'Sales_Records';
+const SHEET_MENU  = 'Product_List';
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    let result = {};
+    if (data.action === 'batchSaveSales') result = batchSaveSales(data.entries);
+    else if (data.action === 'getExistingIds')  result = getExistingIds();
+    else if (data.action === 'saveMenus')        result = saveMenus(data.menus);
+    return ContentService
+      .createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch(err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({error: err.message}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getExistingIds() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_SALES);
+  if (!sheet || sheet.getLastRow() < 2) return { ids: [] };
+  const ids = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1)
+    .getValues().map(r => r[0]).filter(v => v);
+  return { ids: [...new Set(ids)] };
+}
+
+function batchSaveSales(entries) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_SALES);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_SALES);
+    const header = ['Record_ID','Date_Key','Formatted_Date','Product_Name','Unit_Price','Quantity','Subtotal'];
+    sheet.appendRow(header);
+    sheet.getRange(1,1,1,header.length)
+      .setFontWeight('bold').setBackground('#0F5132').setFontColor('#FFFFFF');
+    sheet.setFrozenRows(1);
+  }
+  let added = 0;
+  entries.forEach(entry => {
+    entry.rows.forEach(row => {
+      sheet.appendRow([
+        entry.entryId, entry.dateKey, entry.date,
+        row.name, row.price, row.qty, row.amt
+      ]);
+    });
+    const lr = sheet.getLastRow();
+    sheet.appendRow([entry.entryId, entry.dateKey, entry.date + ' TOTAL', '', '', entry.totalQty, entry.totalAmt]);
+    sheet.getRange(lr+1,1,1,7).setFontWeight('bold').setBackground('#E8F5EE');
+    added++;
+  });
+  return { ok: true, added };
+}
+
+function saveMenus(menus) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_MENU);
+  if (!sheet) sheet = ss.insertSheet(SHEET_MENU);
+  else sheet.clearContents();
+  sheet.appendRow(['Icon','Product_Name','Retail_Price']);
+  sheet.getRange(1,1,1,3).setFontWeight('bold').setBackground('#0F5132').setFontColor('#FFFFFF');
+  menus.forEach(m => sheet.appendRow([m.icon||'', m.name, m.price]));
+  return { ok: true, count: menus.length };
+}`;
+  navigator.clipboard.writeText(code)
+    .then(()=>toast('Code Copied to Clipboard ✓'))
+    .catch(()=>{const ta=document.createElement('textarea');ta.value=code;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('Code Copied ✓');});
+}
+
+/* ═══ DATA PERSIST ═══ */
+function persist(){localStorage.setItem('cafe_sales',JSON.stringify(salesLog));}
+function exportData(){
+  const blob=new Blob([JSON.stringify({menus,salesLog},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;
+  const d=new Date();
+  a.download=`ddkorea-pos-backup-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}.json`;
+  a.click();URL.revokeObjectURL(url);toast('Backup File Downloaded / สำรองข้อมูลเรียบร้อย');
+}
+function clearAllData(){
+  if(!confirm('DANGER! Delete all transaction logs completely? / คำเตือน! ต้องการลบข้อมูลทั้งหมดใช่ไหม?')) return;
+  if(!confirm('FINAL CONFIRMATION! Are you absolutely sure? / ยืนยันครั้งสุดท้าย! ข้อมูลจะหายถาวร')) return;
+  salesLog=[];persist();renderSales();renderBulk();renderReport();toast('All Data Cleared / ลบข้อมูลถาวรเรียบร้อย');
+}
+
+/* ═══ TOAST ═══ */
+let _tt;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+/* ═══ INIT ═══ */
+renderSales();
+</script>
+</body>
+</html>
